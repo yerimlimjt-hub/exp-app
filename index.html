@@ -3,55 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fbf6ee">
+<meta name="theme-color" content="#b4d1fd">
 <meta name="robots" content="noindex,nofollow">
 <title>지출증빙</title>
 <link rel="manifest" href="manifest.json?v=3">
 <link rel="apple-touch-icon" href="expense-apple-touch-icon_1.png">
 <link rel="icon" href="expense-icon-192_1.png">
 <style>
-html,body{margin:0;height:100%;background:#f3f1ea;font-family:'맑은 고딕','Malgun Gothic',sans-serif;color:#14281c}
+html,body{margin:0;height:100%;background:#b4d1fd;font-family:'맑은 고딕','Malgun Gothic',sans-serif;color:#101010}
+#home{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:24px}
+#home img{width:96px;height:96px;border-radius:22px}
+a,button{box-sizing:border-box;width:100%;max-width:320px;font:inherit;font-size:16px;padding:14px;border-radius:10px;text-align:center;text-decoration:none}
+a{background:#1d4ed7;color:#fff;font-weight:bold}
+button{border:1px solid #ccc;background:#fff;color:#545454}
 iframe{border:0;width:100%;height:100%;display:block}
-#setup{display:none;padding:28px 20px}
-input,button{box-sizing:border-box;width:100%;font:inherit;font-size:16px;padding:14px;border-radius:10px;margin-top:10px}
-input{border:1px solid #999}
-button{border:0;background:#14281c;color:#fff;font-weight:bold}
 </style>
 </head>
 <body>
-<div id="setup">
-  <h2>처음 한 번만 설정</h2>
-  <p>앱 주소(https://script.google.com/.../exec)를 붙여넣어 주세요.</p>
-  <input id="url" type="url" placeholder="앱 주소">
-  <button id="save">저장하고 열기</button>
-  <p id="msg"></p>
+<div id="home">
+  <img src="expense-icon-192_1.png" alt="">
+  <a id="go" href="https://claude.ai/artifact/Ya6mx1pixpmMEAstSmn6Go">지출증빙 열기</a>
+  <button id="old" hidden>기존 앱으로 열기 (비상용)</button>
 </div>
 <script>
-var KEY='exp_app_url2';
-var OK=/^https:\/\/script\.google\.com\/(a\/macros\/[^\/]+|a\/[^\/]+\/macros|macros)\/s\/[\w-]+\/exec([?#].*)?$/;
-function get(){try{return localStorage.getItem(KEY)}catch(e){return null}}
-function set(v){try{localStorage.setItem(KEY,v)}catch(e){}}
-function open_(u){
-  var f=document.createElement('iframe');
-  f.src=u; f.allow='geolocation; camera; clipboard-write';
-  document.getElementById('setup').style.display='none';
-  document.body.appendChild(f);
+// 앱을 켜면 새 지출증빙으로 한 번 자동 이동한다. 뒤로 돌아오면 이 화면에 머문다
+var NEW=document.getElementById('go').href, OLD=null, went=false;
+try{OLD=localStorage.getItem('exp_app_url2')}catch(e){}
+if(/^https:\/\/script\.google\.com\/.+\/exec([?#].*)?$/.test(OLD||'')){
+  var b=document.getElementById('old');b.hidden=false;
+  b.onclick=function(){var f=document.createElement('iframe');f.src=OLD;f.allow='geolocation; camera; clipboard-write';document.getElementById('home').style.display='none';document.body.appendChild(f)};
 }
-// 링크 뒤에 #u=앱주소 를 붙여 열면 자동 설정 (# 뒤는 서버로 전송되지 않음)
-var saved=get();
-if(location.hash.indexOf('#u=')===0){
-  var h=decodeURIComponent(location.hash.slice(3));
-  if(OK.test(h)&&(!saved||saved===h||confirm('저장된 앱 주소를 새 주소로 바꿀까요?'))){saved=h;set(h);}
-  history.replaceState(null,'',location.pathname);
-}
-if(saved&&OK.test(saved)) open_(saved);
-else document.getElementById('setup').style.display='block';
-document.getElementById('save').onclick=function(){
-  var v=document.getElementById('url').value.trim();
-  if(!OK.test(v)){document.getElementById('msg').textContent='/exec 로 끝나는 주소인지 확인해 주세요.';return;}
-  set(v); open_(v);
-};
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+try{went=sessionStorage.getItem('went');sessionStorage.setItem('went','1')}catch(e){went=true}
+var SITE=/\.github\.io$/.test(location.hostname);
+if(!SITE){ // 내려받은 파일을 그냥 열었을 때는 이동하지 않고 안내만 한다
+  document.getElementById('home').innerHTML='<b style="font-size:20px">이 파일은 여는 파일이 아닙니다</b><span style="text-align:center;line-height:1.6">열지 말고 GitHub 업로드 화면에서<br>이 파일(index.html)을 골라 올려 주세요.</span>';
+}else if(!went)location.href=NEW;
+if(SITE&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
